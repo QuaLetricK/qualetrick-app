@@ -21,16 +21,49 @@
 <body>
   <iframe id="appFrame" src="about:blank" allow="clipboard-read; clipboard-write"></iframe>
   <script>
-    const BASE_URL = 'https://script.google.com/macros/s/AKfycbx2i3PJ5GQzGWgkfFx2GtpJTzcSo03zMlbQC3PUuqHy827r3UNHHHE_ptobcM9TyZXd/exec';
+    const BASE_URL = 'https://script.google.com/macros/s/AKfycbwJq8fj7pXYiJgEGigEiYwzRDtlNahPS0eZelx-uth-UrGwnFggEY6YZ_VYPHqKOKFx/exec';
     const CHAVE_TOKEN = 'qualetrick_device_token';
     const frame = document.getElementById('appFrame');
 
-    function carregarFrame() {
-      let token = '';
+    function lerTokenSalvo_() {
       try {
-        token = (localStorage.getItem(CHAVE_TOKEN) || '').trim();
+        const hash = (window.location.hash || '').replace(/^#/, '');
+        const pHash = new URLSearchParams(hash);
+        const tHash = (pHash.get('token') || '').trim();
+        if (tHash) return tHash;
       } catch (e) {}
 
+      try {
+        const pQuery = new URLSearchParams(window.location.search || '');
+        const tQuery = (pQuery.get('token') || '').trim();
+        if (tQuery) return tQuery;
+      } catch (e) {}
+
+      try {
+        return (localStorage.getItem(CHAVE_TOKEN) || '').trim();
+      } catch (e) {}
+
+      return '';
+    }
+
+    function salvarToken_(token) {
+      const limpo = String(token || '').trim();
+      if (!limpo) return;
+      try { localStorage.setItem(CHAVE_TOKEN, limpo); } catch (e) {}
+      try {
+        if (window.location.hash !== '#token=' + encodeURIComponent(limpo)) {
+          history.replaceState(null, '', '#token=' + encodeURIComponent(limpo));
+        }
+      } catch (e) {}
+    }
+
+    function limparToken_() {
+      try { localStorage.removeItem(CHAVE_TOKEN); } catch (e) {}
+      try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+    }
+
+    function carregarFrame() {
+      const token = lerTokenSalvo_();
       frame.src = token
         ? (BASE_URL + '?token=' + encodeURIComponent(token))
         : BASE_URL;
@@ -40,15 +73,11 @@
       if (!ev || !ev.data || typeof ev.data !== 'object') return;
 
       if (ev.data.type === 'QUALETRICK_AUTH_OK' && ev.data.token) {
-        try {
-          localStorage.setItem(CHAVE_TOKEN, String(ev.data.token).trim());
-        } catch (e) {}
+        salvarToken_(ev.data.token);
       }
 
       if (ev.data.type === 'QUALETRICK_LOGOUT') {
-        try {
-          localStorage.removeItem(CHAVE_TOKEN);
-        } catch (e) {}
+        limparToken_();
         carregarFrame();
       }
     });
