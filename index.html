@@ -19,8 +19,42 @@
   </style>
 </head>
 <body>
-  <iframe id="appFrame" src="https://script.google.com/macros/s/AKfycbwJq8fj7pXYiJgEGigEiYwzRDtlNahPS0eZelx-uth-UrGwnFggEY6YZ_VYPHqKOKFx/exec" allow="clipboard-read; clipboard-write"></iframe>
+  <iframe id="appFrame" src="about:blank" allow="clipboard-read; clipboard-write"></iframe>
   <script>
+    const BASE_URL = 'https://script.google.com/macros/s/AKfycbwJq8fj7pXYiJgEGigeEiYwzRDtlNahPS0eZelx-uth-UrGwnFggEY6YZ_VYPHqKOKFx/exec';
+    const CHAVE_TOKEN = 'qualetrick_device_token';
+    const frame = document.getElementById('appFrame');
+
+    function carregarFrame() {
+      let token = '';
+      try {
+        token = (localStorage.getItem(CHAVE_TOKEN) || '').trim();
+      } catch (e) {}
+
+      frame.src = token
+        ? (BASE_URL + '?token=' + encodeURIComponent(token))
+        : BASE_URL;
+    }
+
+    window.addEventListener('message', function(ev) {
+      if (!ev || !ev.data || typeof ev.data !== 'object') return;
+
+      if (ev.data.type === 'QUALETRICK_AUTH_OK' && ev.data.token) {
+        try {
+          localStorage.setItem(CHAVE_TOKEN, String(ev.data.token).trim());
+        } catch (e) {}
+      }
+
+      if (ev.data.type === 'QUALETRICK_LOGOUT') {
+        try {
+          localStorage.removeItem(CHAVE_TOKEN);
+        } catch (e) {}
+        carregarFrame();
+      }
+    });
+
+    carregarFrame();
+
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js');
     }
