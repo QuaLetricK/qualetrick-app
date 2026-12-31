@@ -21,7 +21,7 @@
 <body>
   <iframe id="appFrame" src="about:blank" allow="clipboard-read; clipboard-write"></iframe>
   <script>
-    const BASE_URL = 'https://script.google.com/macros/s/AKfycbx2i3PJ5GQzGWgkfFx2GtpJTzcSo03zMlbQC3PUuqHy827r3UNHHHE_ptobcM9TyZXd/exec';
+    const BASE_URL = 'https://script.google.com/macros/s/AKfycbwJq8fj7pXYiJgEGigEiYwzRDtlNahPS0eZelx-uth-UrGwnFggEY6YZ_VYPHqKOKFx/exec';
     const CHAVE_TOKEN = 'qualetrick_device_token';
     const frame = document.getElementById('appFrame');
 
@@ -51,8 +51,9 @@
       if (!limpo) return;
       try { localStorage.setItem(CHAVE_TOKEN, limpo); } catch (e) {}
       try {
-        if (window.location.hash !== '#token=' + encodeURIComponent(limpo)) {
-          history.replaceState(null, '', '#token=' + encodeURIComponent(limpo));
+        const alvoHash = '#token=' + encodeURIComponent(limpo);
+        if (window.location.hash !== alvoHash) {
+          history.replaceState(null, '', window.location.pathname + window.location.search + alvoHash);
         }
       } catch (e) {}
     }
@@ -62,12 +63,26 @@
       try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
     }
 
+    function montarUrlExec_(token) {
+      const limpo = String(token || '').trim();
+      if (!limpo) return BASE_URL;
+      const sep = BASE_URL.indexOf('?') === -1 ? '?' : '&';
+      return BASE_URL + sep + 'token=' + encodeURIComponent(limpo);
+    }
+
     function carregarFrame() {
       const token = lerTokenSalvo_();
-      frame.src = token
-        ? (BASE_URL + '?token=' + encodeURIComponent(token))
-        : BASE_URL;
+      if (token) salvarToken_(token);
+      frame.src = montarUrlExec_(token);
     }
+
+    frame.addEventListener('load', function() {
+      const token = lerTokenSalvo_();
+      if (!token) return;
+      try {
+        frame.contentWindow.postMessage({ type: 'QUALETRICK_RESTORE_TOKEN', token: token }, '*');
+      } catch (e) {}
+    });
 
     window.addEventListener('message', function(ev) {
       if (!ev || !ev.data || typeof ev.data !== 'object') return;
@@ -85,7 +100,7 @@
     carregarFrame();
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js');
+      navigator.serviceWorker.register('./sw.js').catch(function() {});
     }
   </script>
 </body>
