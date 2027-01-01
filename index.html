@@ -2,105 +2,43 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#0b1120">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <title>QuaLétricK App</title>
-  <link rel="manifest" href="manifest.json">
   <style>
-    html, body, iframe {
+    html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
-      border: 0;
       background: #0f172a;
       overflow: hidden;
+    }
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: #0f172a;
     }
   </style>
 </head>
 <body>
-  <iframe id="appFrame" src="about:blank" allow="clipboard-read; clipboard-write"></iframe>
+  <iframe id="appFrame" allow="clipboard-read; clipboard-write"></iframe>
   <script>
-    const BASE_URL = 'https://script.google.com/macros/s/AKfycbx2i3PJ5GQzGWgkfFx2GtpJTzcSo03zMlbQC3PUuqHy827r3UNHHHE_ptobcM9TyZXd/exec';
-    const CHAVE_TOKEN = 'qualetrick_device_token';
-    const frame = document.getElementById('appFrame');
+    const EXEC_URL = "COLE_AQUI_SUA_URL_EXEC_DO_APPS_SCRIPT";
+    document.getElementById("appFrame").src = EXEC_URL;
 
-    function lerTokenSalvo_() {
-      try {
-        const hash = (window.location.hash || '').replace(/^#/, '');
-        const pHash = new URLSearchParams(hash);
-        const tHash = (pHash.get('token') || '').trim();
-        if (tHash) return tHash;
-      } catch (e) {}
-
-      try {
-        const pQuery = new URLSearchParams(window.location.search || '');
-        const tQuery = (pQuery.get('token') || '').trim();
-        if (tQuery) return tQuery;
-      } catch (e) {}
-
-      try {
-        return (localStorage.getItem(CHAVE_TOKEN) || '').trim();
-      } catch (e) {}
-
-      return '';
-    }
-
-    function salvarToken_(token) {
-      const limpo = String(token || '').trim();
-      if (!limpo) return;
-      try { localStorage.setItem(CHAVE_TOKEN, limpo); } catch (e) {}
-      try {
-        const alvoHash = '#token=' + encodeURIComponent(limpo);
-        if (window.location.hash !== alvoHash) {
-          history.replaceState(null, '', window.location.pathname + window.location.search + alvoHash);
-        }
-      } catch (e) {}
-    }
-
-    function limparToken_() {
-      try { localStorage.removeItem(CHAVE_TOKEN); } catch (e) {}
-      try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
-    }
-
-    function montarUrlExec_(token) {
-      const limpo = String(token || '').trim();
-      if (!limpo) return BASE_URL;
-      const sep = BASE_URL.indexOf('?') === -1 ? '?' : '&';
-      return BASE_URL + sep + 'token=' + encodeURIComponent(limpo);
-    }
-
-    function carregarFrame() {
-      const token = lerTokenSalvo_();
-      if (token) salvarToken_(token);
-      frame.src = montarUrlExec_(token);
-    }
-
-    frame.addEventListener('load', function() {
-      const token = lerTokenSalvo_();
-      if (!token) return;
-      try {
-        frame.contentWindow.postMessage({ type: 'QUALETRICK_RESTORE_TOKEN', token: token }, '*');
-      } catch (e) {}
-    });
-
-    window.addEventListener('message', function(ev) {
-      if (!ev || !ev.data || typeof ev.data !== 'object') return;
-
-      if (ev.data.type === 'QUALETRICK_AUTH_OK' && ev.data.token) {
-        salvarToken_(ev.data.token);
-      }
-
-      if (ev.data.type === 'QUALETRICK_LOGOUT') {
-        limparToken_();
-        carregarFrame();
-      }
-    });
-
-    carregarFrame();
-
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(function() {});
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
     }
   </script>
 </body>
